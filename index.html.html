@@ -1,0 +1,597 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>SHIVAGAME</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#090914;color:white;font-family:Arial,sans-serif;min-height:100vh;text-align:center}
+header{padding:25px 12px;background:linear-gradient(120deg,#17102d,#101d38,#241039);border-bottom:1px solid #8b5cf6;box-shadow:0 5px 25px #8b5cf633}
+.logo{font-size:32px;font-weight:900;letter-spacing:3px;background:linear-gradient(90deg,#38bdf8,#c084fc,#f472b6);color:transparent;background-clip:text}
+.tagline{color:#aaa7c9;margin-top:7px;font-size:13px;letter-spacing:2px}
+.page{display:none;padding:25px 12px}
+.page.active{display:block}
+.home-title{font-size:28px;margin:25px 0 10px;color:#d8b4fe}
+.home-subtitle{color:#aaa7c9;margin-bottom:30px}
+.game-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,300px));justify-content:center;gap:25px;margin:25px auto}
+.game-card{background:linear-gradient(145deg,#191932,#111126);border:1px solid #7042b7;border-radius:18px;padding:25px 18px;box-shadow:0 10px 30px #0008;transition:.25s}
+.game-card:hover{transform:translateY(-7px);border-color:#c084fc;box-shadow:0 12px 35px #9333ea44}
+.game-icon{font-size:75px;margin:15px}
+.game-card h2{color:#d8b4fe;margin:12px}
+.game-card p{color:#aaa7c9;font-size:14px;margin-bottom:20px}
+.main-btn{background:linear-gradient(90deg,#7c3aed,#2563eb);border:0;color:white;padding:12px 25px;border-radius:9px;font-weight:bold;cursor:pointer}
+.main-btn:hover{filter:brightness(1.2)}
+.menu-panel{max-width:380px;margin:25px auto;padding:25px 15px;background:#15152a;border:1px solid #8b5cf6;border-radius:15px;box-shadow:0 10px 30px #0008}
+.menu-panel h3{color:#d8b4fe;margin:15px 0}
+select{background:#242440;color:white;border:1px solid #8b5cf6;border-radius:8px;padding:12px;width:85%;margin:10px}
+.status{margin:15px auto;color:#f3d38c;font-weight:bold;min-height:22px}
+.game-heading{color:#d8b4fe;margin:10px;letter-spacing:2px}
+
+/* CHESS DESIGN */
+.board-wrap{width:min(96vw,560px);margin:20px auto;perspective:1000px;position:relative}
+.board{display:grid;grid-template-columns:repeat(8,1fr);width:100%;aspect-ratio:1;border:7px solid #51351e;border-radius:4px;box-shadow:0 13px 0 #302013,0 22px 30px #000b;overflow:hidden;transform:rotateX(2deg)}
+.square{aspect-ratio:1;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer}
+.light{background:linear-gradient(135deg,#f4dfba,#c9a778)}
+.dark{background:linear-gradient(135deg,#936342,#59391f)}
+.piece{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-family:"Segoe UI Symbol","DejaVu Sans",serif;font-size:clamp(35px,10vw,65px);line-height:1;position:relative;z-index:2;user-select:none;transition:transform .15s}
+.white-piece{color:#fffef5;text-shadow:1px 1px 0 #c4c0b4,2px 3px 0 #88877f,3px 5px 3px #28251f,0 0 5px #fff;filter:drop-shadow(2px 4px 2px #0009)}
+.black-piece{color:#151515;text-shadow:1px 1px 0 #777,2px 3px 0 #444,3px 5px 3px #000,0 0 4px #888;filter:drop-shadow(2px 4px 2px #000)}
+.selected{background:#d7b83b!important}
+.target::after{content:"";position:absolute;width:15%;height:15%;border-radius:50%;background:#178c35;z-index:1;pointer-events:none}
+.target.capture::after{width:76%;height:76%;background:transparent;border:4px solid #168b36}
+.restart-side{position:absolute;left:calc(100% + 10px);top:0}
+.restart-side button{white-space:nowrap}
+.action-btn{padding:10px 17px;margin:8px;border:1px solid #8b5cf6;border-radius:8px;background:#252044;color:white;cursor:pointer;font-weight:bold}
+
+/* TIC TAC TOE */
+.ttt-board{width:min(90vw,390px);margin:20px auto;display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.ttt-cell{aspect-ratio:1;background:linear-gradient(145deg,#252044,#17172d);border:2px solid #7545b9;border-radius:13px;font-size:clamp(45px,13vw,75px);font-weight:bold;color:#38bdf8;cursor:pointer}
+.ttt-cell.o{color:#f472b6}
+.ttt-cell:disabled{cursor:default}
+footer{margin-top:40px;padding:20px;color:#77758e;background:#101020;border-top:1px solid #282044;font-size:13px}
+@media(max-width:700px){.restart-side{position:static;margin:10px auto}}
+</style>
+</head>
+
+<body>
+
+<header id="siteHeader">
+ <div class="logo">🎮 SHIVAGAME</div>
+ <div class="tagline">PLAY • ENJOY • CHALLENGE</div>
+</header>
+
+<section id="home" class="page active">
+ <h1 class="home-title">WELCOME TO SHIVAGAME</h1>
+ <p class="home-subtitle">Choose your game and start playing!</p>
+ <div class="game-grid">
+  <div class="game-card">
+   <div class="game-icon">♟️</div>
+   <h2>3D CHESS MASTER</h2>
+   <p>Play Chess against Computer or with your friend.</p>
+   <button class="main-btn" onclick="openChess()">PLAY CHESS</button>
+  </div>
+  <div class="game-card">
+   <div class="game-icon">⭕</div>
+   <h2>TIC TAC TOE</h2>
+   <p>Challenge Computer or play with another player.</p>
+   <button class="main-btn" onclick="openTTT()">PLAY GAME</button>
+  </div>
+ </div>
+</section>
+
+<section id="chessMenu" class="page">
+ <h2 class="game-heading">♛ CHESS MASTER ♛</h2>
+ <div class="menu-panel">
+  <h3>SELECT GAME MODE</h3>
+  <select id="chessMode" onchange="changeChessMode()">
+   <option value="computer">Play vs Computer</option>
+   <option value="two">Two Player</option>
+  </select>
+
+  <div id="chessColorBox">
+   <h3>SELECT YOUR COLOR</h3>
+   <select id="playerColor">
+    <option value="w">Play as White</option>
+    <option value="b">Play as Black</option>
+   </select>
+  </div>
+
+  <div id="chessDifficultyBox">
+   <h3>SELECT DIFFICULTY</h3>
+   <select id="chessDifficulty">
+    <option value="easy">Easy</option>
+    <option value="normal" selected>Normal</option>
+    <option value="difficult">Difficult</option>
+   </select>
+  </div>
+
+  <button class="main-btn" onclick="startChess()">START GAME</button><br>
+  <button class="action-btn" onclick="showPage('home')">← HOME</button>
+ </div>
+</section>
+
+<section id="chessGame" class="page">
+ <h2 class="game-heading">♛ CHESS MASTER ♛</h2>
+ <div class="status" id="chessStatus">WHITE TO MOVE</div>
+ <div class="board-wrap">
+  <div class="board" id="board"></div>
+  <div class="restart-side"><button class="action-btn" onclick="restartChess()">⟳ RESTART</button></div>
+ </div>
+ <button class="action-btn" onclick="showPage('chessMenu')">BACK TO MENU</button>
+ <button class="action-btn" onclick="showPage('home')">HOME</button>
+</section>
+
+<section id="tttMenu" class="page">
+ <h2 class="game-heading">⭕ TIC TAC TOE</h2>
+ <div class="menu-panel">
+  <h3>SELECT GAME MODE</h3>
+  <select id="tttMode" onchange="changeTTTMode()">
+   <option value="computer">Play vs Computer</option>
+   <option value="two">Two Player</option>
+  </select>
+
+  <div id="tttColorBox">
+   <h3>SELECT YOUR SYMBOL</h3>
+   <select id="tttSymbol">
+    <option value="X">Play as X</option>
+    <option value="O">Play as O</option>
+   </select>
+  </div>
+
+  <div id="tttDifficultyBox">
+   <h3>SELECT DIFFICULTY</h3>
+   <select id="tttDifficulty">
+    <option value="easy">Easy</option>
+    <option value="normal" selected>Normal</option>
+    <option value="difficult">Difficult</option>
+   </select>
+  </div>
+
+  <button class="main-btn" onclick="startTTT()">START GAME</button><br>
+  <button class="action-btn" onclick="showPage('home')">← HOME</button>
+ </div>
+</section>
+
+<section id="tttGame" class="page">
+ <h2 class="game-heading">⭕ TIC TAC TOE</h2>
+ <div class="status" id="tttStatus">X TURN</div>
+ <div class="ttt-board">
+  <button class="ttt-cell" onclick="tttClick(0)"></button>
+  <button class="ttt-cell" onclick="tttClick(1)"></button>
+  <button class="ttt-cell" onclick="tttClick(2)"></button>
+  <button class="ttt-cell" onclick="tttClick(3)"></button>
+  <button class="ttt-cell" onclick="tttClick(4)"></button>
+  <button class="ttt-cell" onclick="tttClick(5)"></button>
+  <button class="ttt-cell" onclick="tttClick(6)"></button>
+  <button class="ttt-cell" onclick="tttClick(7)"></button>
+  <button class="ttt-cell" onclick="tttClick(8)"></button>
+ </div>
+ <button class="action-btn" onclick="restartTTT()">⟳ RESTART</button>
+ <button class="action-btn" onclick="showPage('tttMenu')">BACK TO MENU</button>
+ <button class="action-btn" onclick="showPage('home')">HOME</button>
+</section>
+
+<footer>© 2026 SHIVAGAME | ALL RIGHTS RESERVED</footer>
+
+<script>
+/* PAGE CONTROL */
+function showPage(id){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ document.getElementById("siteHeader").style.display=
+ (id==="chessGame"||id==="tttGame")?"none":"block";
+}
+function openChess(){showPage("chessMenu")}
+function openTTT(){showPage("tttMenu")}
+
+/* CHESS GAME */
+const game=new Chess();
+const board=document.getElementById("board");
+const chessStatus=document.getElementById("chessStatus");
+let selected=null,targets=[],thinking=false;
+let chessMode="computer",playerColor="w",computerTimer=null;
+let chessDifficulty="normal";
+
+const symbols={
+ w:{k:"♔",q:"♕",r:"♖",b:"♗",n:"♘",p:"♙"},
+ b:{k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"}
+};
+
+function changeChessMode(){
+ let computer=document.getElementById("chessMode").value==="computer";
+ document.getElementById("chessColorBox").style.display=computer?"block":"none";
+ document.getElementById("chessDifficultyBox").style.display=computer?"block":"none";
+}
+
+function startChess(){
+ if(typeof Chess==="undefined"){alert("Chess library load nahi hui. Internet check karo.");return}
+ if(computerTimer!==null)clearTimeout(computerTimer);
+ computerTimer=null;
+ chessMode=document.getElementById("chessMode").value;
+ playerColor=document.getElementById("playerColor").value;
+ chessDifficulty=document.getElementById("chessDifficulty").value;
+ game.reset();selected=null;targets=[];thinking=false;
+ showPage("chessGame");renderChess();
+ if(chessMode==="computer"&&playerColor==="b")computerMove();
+}
+
+function renderChess(){
+ board.innerHTML="";
+ for(let row=0;row<8;row++){
+  for(let col=0;col<8;col++){
+   let name="abcdefgh"[col]+(8-row);
+   let piece=game.get(name);
+   let sq=document.createElement("div");
+   sq.className=(row+col)%2===0?"square light":"square dark";
+   if(selected===name)sq.classList.add("selected");
+   let target=targets.find(m=>m.to===name);
+   if(target){sq.classList.add("target");if(piece)sq.classList.add("capture")}
+   if(piece){
+    let p=document.createElement("span");
+    p.className="piece "+(piece.color==="w"?"white-piece":"black-piece");
+    p.textContent=symbols[piece.color][piece.type];
+    sq.appendChild(p);
+   }
+   sq.onclick=()=>chessClick(name);
+   board.appendChild(sq);
+  }
+ }
+ updateChessStatus();
+}
+
+function chessClick(name){
+ if(game.game_over()||thinking)return;
+ if(chessMode==="computer"&&game.turn()!==playerColor)return;
+ let piece=game.get(name);
+ if(selected){
+  let move=targets.find(m=>m.to===name);
+  if(move){
+   let promotion="q";
+   if(move.flags.includes("p")){
+    let choice=prompt("PAWN PROMOTION\n\n1 = Queen ♕\n2 = Rook ♖\n3 = Bishop ♗\n4 = Knight ♘","1");
+    promotion=({"1":"q","2":"r","3":"b","4":"n"})[choice]||"q";
+   }
+   game.move({from:selected,to:name,promotion});
+   selected=null;targets=[];renderChess();
+   if(!game.game_over()&&chessMode==="computer")computerMove();
+   return;
+  }
+ }
+ if(piece&&piece.color===game.turn()){
+  selected=name;targets=game.moves({square:name,verbose:true});
+ }else{selected=null;targets=[]}
+ renderChess();
+}
+
+/* CHESS COMPUTER DIFFICULTY */
+const chessValues={p:100,n:320,b:330,r:500,q:900,k:20000};
+
+function evaluateChess(position){
+ let score=0;
+ let boardState=position.board();
+
+ for(let row=0;row<8;row++){
+  for(let col=0;col<8;col++){
+   let p=boardState[row][col];
+   if(!p)continue;
+   let value=chessValues[p.type]||0;
+   score+=p.color==="w"?value:-value;
+  }
+ }
+ return position.turn()==="w"?score:-score;
+}
+
+function searchChess(position,depth,alpha,beta){
+ if(position.game_over())return evaluateChess(position);
+ if(depth===0)return evaluateChess(position);
+
+ let moves=position.moves({verbose:true});
+ let best=-Infinity;
+
+ for(let m of moves){
+  let copy=new Chess(position.fen());
+  copy.move({from:m.from,to:m.to,promotion:m.promotion||"q"});
+  let score=-searchChess(copy,depth-1,-beta,-alpha);
+  best=Math.max(best,score);
+  alpha=Math.max(alpha,score);
+  if(alpha>=beta)break;
+ }
+ return best;
+}
+
+function chooseChessMove(moves){
+ if(chessDifficulty==="easy"){
+  return moves[Math.floor(Math.random()*moves.length)];
+ }
+
+ if(chessDifficulty==="normal"){
+  let scored=moves.map(m=>({
+   move:m,
+   score:(m.captured?(chessValues[m.captured]||0):0)+
+         (m.san.includes("+")?50:0)
+  }));
+  scored.sort((a,b)=>b.score-a.score);
+  let top=scored.slice(0,Math.min(5,scored.length));
+  return top[Math.floor(Math.random()*top.length)].move;
+ }
+
+ let best=-Infinity,bestMoves=[];
+ for(let m of moves){
+  let copy=new Chess(game.fen());
+  copy.move({from:m.from,to:m.to,promotion:m.promotion||"q"});
+  let score=-searchChess(copy,2,-Infinity,Infinity);
+
+  if(score>best){best=score;bestMoves=[m]}
+  else if(score===best)bestMoves.push(m);
+ }
+ return bestMoves[Math.floor(Math.random()*bestMoves.length)];
+}
+
+function computerMove(){
+ if(game.game_over())return;
+ thinking=true;updateChessStatus();
+
+ computerTimer=setTimeout(()=>{
+  computerTimer=null;
+  if(!game.game_over()){
+   let moves=game.moves({verbose:true});
+   let move=chooseChessMove(moves);
+   if(move)game.move({from:move.from,to:move.to,promotion:"q"});
+  }
+  thinking=false;renderChess();
+ },1000);
+}
+
+function updateChessStatus(){
+ if(thinking){chessStatus.textContent="COMPUTER IS THINKING...";return}
+ if(game.in_checkmate())chessStatus.textContent="CHECKMATE! "+(game.turn()==="w"?"BLACK":"WHITE")+" WINS!";
+ else if(game.in_draw())chessStatus.textContent="GAME DRAW";
+ else chessStatus.textContent=(game.turn()==="w"?"WHITE":"BLACK")+" TO MOVE"+(game.in_check()?" - CHECK!":"");
+}
+
+function restartChess(){
+ if(computerTimer!==null){clearTimeout(computerTimer);computerTimer=null}
+ game.reset();selected=null;targets=[];thinking=false;renderChess();
+ if(chessMode==="computer"&&playerColor==="b")computerMove();
+}
+
+/* TIC TAC TOE */
+let cells=["","","","","","","","",""];
+let tttTurn="X",tttMode="computer",tttPlayer="X";
+let tttOver=false,tttThinking=false,tttTimer=null;
+let tttDifficulty="normal";
+
+/* COMPUTER WIN PATTERN */
+let computerWins=0;
+let winsNeeded=2+Math.floor(Math.random()*3);
+let easyChanceNext=false;
+let easyChanceGame=false;
+
+const winLines=[
+ [0,1,2],[3,4,5],[6,7,8],
+ [0,3,6],[1,4,7],[2,5,8],
+ [0,4,8],[2,4,6]
+];
+
+function changeTTTMode(){
+ let computer=document.getElementById("tttMode").value==="computer";
+ document.getElementById("tttColorBox").style.display=computer?"block":"none";
+ document.getElementById("tttDifficultyBox").style.display=computer?"block":"none";
+}
+
+function startTTT(){
+ tttMode=document.getElementById("tttMode").value;
+ tttPlayer=document.getElementById("tttSymbol").value;
+ tttDifficulty=document.getElementById("tttDifficulty").value;
+
+ easyChanceGame=tttMode==="computer"&&easyChanceNext;
+ showPage("tttGame");
+ restartTTT();
+}
+
+function renderTTT(){
+ document.querySelectorAll(".ttt-cell").forEach((b,i)=>{
+  b.textContent=cells[i];
+  b.className="ttt-cell "+(cells[i]==="O"?"o":"");
+  b.disabled=!!cells[i]||tttOver||tttThinking;
+ });
+}
+
+function getTTTWinner(state){
+ for(let line of winLines){
+  let [a,b,c]=line;
+  if(state[a]&&state[a]===state[b]&&state[a]===state[c])return state[a];
+ }
+ return null;
+}
+
+function finishTTT(winner){
+ tttOver=true;
+
+ if(tttMode==="computer"){
+  let computer=tttPlayer==="X"?"O":"X";
+
+  if(easyChanceGame){
+   computerWins=0;
+   winsNeeded=2+Math.floor(Math.random()*3);
+   easyChanceNext=false;
+  }else if(winner===computer){
+   computerWins++;
+   if(computerWins>=winsNeeded){
+    easyChanceNext=true;
+   }
+  }else{
+   computerWins=0;
+   winsNeeded=2+Math.floor(Math.random()*3);
+  }
+ }
+
+ if(winner){
+  document.getElementById("tttStatus").textContent=winner+" WINS!";
+ }else{
+  document.getElementById("tttStatus").textContent="GAME DRAW!";
+ }
+
+ if(easyChanceGame&&winner===tttPlayer){
+  document.getElementById("tttStatus").textContent="YOU WON! GREAT JOB!";
+ }
+
+ renderTTT();
+}
+
+function checkTTT(){
+ let winner=getTTTWinner(cells);
+ if(winner){finishTTT(winner);return true}
+ if(cells.every(c=>c)){finishTTT(null);return true}
+ return false;
+}
+
+function tttClick(i){
+ if(cells[i]||tttOver||tttThinking)return;
+ if(tttMode==="computer"&&tttTurn!==tttPlayer)return;
+
+ cells[i]=tttTurn;
+ if(checkTTT())return;
+
+ tttTurn=tttTurn==="X"?"O":"X";
+ document.getElementById("tttStatus").textContent=tttTurn+" TURN";
+ renderTTT();
+
+ if(tttMode==="computer")tttComputerMove();
+}
+
+/* TIC TAC TOE SMARTNESS */
+function minimaxTTT(state,isMax,ai,human){
+ let winner=getTTTWinner(state);
+ if(winner===ai)return 10;
+ if(winner===human)return -10;
+ if(state.every(c=>c))return 0;
+
+ if(isMax){
+  let best=-Infinity;
+  for(let i=0;i<9;i++){
+   if(!state[i]){
+    state[i]=ai;
+    best=Math.max(best,minimaxTTT(state,false,ai,human));
+    state[i]="";
+   }
+  }
+  return best;
+ }else{
+  let best=Infinity;
+  for(let i=0;i<9;i++){
+   if(!state[i]){
+    state[i]=human;
+    best=Math.min(best,minimaxTTT(state,true,ai,human));
+    state[i]="";
+   }
+  }
+  return best;
+ }
+}
+
+function findBestTTTMove(){
+ let ai=tttPlayer==="X"?"O":"X";
+ let best=-Infinity,bestMoves=[];
+
+ for(let i=0;i<9;i++){
+  if(!cells[i]){
+   cells[i]=ai;
+   let score=minimaxTTT(cells,false,ai,tttPlayer);
+   cells[i]="";
+
+   if(score>best){
+    best=score;
+    bestMoves=[i];
+   }else if(score===best){
+    bestMoves.push(i);
+   }
+  }
+ }
+ return bestMoves[Math.floor(Math.random()*bestMoves.length)];
+}
+
+function chooseTTTComputerMove(){
+ let available=[];
+ for(let i=0;i<9;i++){
+  if(!cells[i])available.push(i);
+ }
+ if(!available.length)return -1;
+
+ /* SPECIAL PLAYER CHANCE GAME */
+ if(easyChanceGame){
+  let safeMoves=available.filter(i=>{
+   cells[i]=tttPlayer==="X"?"O":"X";
+   let computer=tttPlayer==="X"?"O":"X";
+   let wins=getTTTWinner(cells)===computer;
+   cells[i]="";
+   return !wins;
+  });
+
+  let choices=safeMoves.length?safeMoves:available;
+  return choices[Math.floor(Math.random()*choices.length)];
+ }
+
+ /* EASY */
+ if(tttDifficulty==="easy"){
+  return available[Math.floor(Math.random()*available.length)];
+ }
+
+ /* NORMAL: sometimes random, sometimes smart */
+ if(tttDifficulty==="normal"){
+  if(Math.random()<0.35){
+   return available[Math.floor(Math.random()*available.length)];
+  }
+  return findBestTTTMove();
+ }
+
+ /* DIFFICULT */
+ return findBestTTTMove();
+}
+
+function tttComputerMove(){
+ if(tttOver)return;
+ tttThinking=true;
+ renderTTT();
+ document.getElementById("tttStatus").textContent="COMPUTER THINKING...";
+
+ tttTimer=setTimeout(()=>{
+  tttTimer=null;
+  let move=chooseTTTComputerMove();
+
+  if(move!==-1){
+   cells[move]=tttPlayer==="X"?"O":"X";
+  }
+
+  tttThinking=false;
+  if(checkTTT())return;
+
+  tttTurn=tttPlayer;
+  document.getElementById("tttStatus").textContent=tttTurn+" TURN";
+  renderTTT();
+ },500);
+}
+
+function restartTTT(){
+ if(tttTimer!==null){clearTimeout(tttTimer);tttTimer=null}
+ cells=["","","","","","","","",""];
+ tttTurn="X";tttOver=false;tttThinking=false;
+ document.getElementById("tttStatus").textContent=
+  easyChanceGame?"YOUR SPECIAL CHANCE GAME!":"X TURN";
+ renderTTT();
+
+ if(tttMode==="computer"&&tttPlayer==="O")tttComputerMove();
+}
+
+/* INITIAL SETUP */
+renderChess();
+renderTTT();
+changeChessMode();
+changeTTTMode();
+</script>
+</body>
+</html>
